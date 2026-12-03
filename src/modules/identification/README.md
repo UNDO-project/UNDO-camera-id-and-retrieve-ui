@@ -15,7 +15,7 @@ Handle camera detection and matching workflow.
 - `ResultsDisplay`: Visual display of detections and matches.
 - `DetectionCard`: Individual detection summary.
 - `MatchList`: List of matched cameras.
-- `BoundingBoxOverlay`: Visual overlay on the uploaded image.
+- `BoundingBoxOverlay`: Visual overlay on the uploaded image. Scores are set in Geist Mono (`font-mono`); box and label colours come from the `--detection`, `--detection-selected` and `--detection-foreground` tokens in `src/app/globals.css`, which mirror the backend frame renderer.
 
 ## Hooks (Private)
 
