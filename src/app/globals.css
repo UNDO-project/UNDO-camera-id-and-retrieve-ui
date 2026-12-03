@@ -25,6 +25,9 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-detection: var(--detection);
+  --color-detection-selected: var(--detection-selected);
+  --color-detection-foreground: var(--detection-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -63,6 +66,11 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* Detection overlay. Drawn over photos, not the page, so not overridden in .dark.
+     Matches the backend frame renderer (RenderConfig in renderer.py). */
+  --detection: #ffb000;
+  --detection-selected: #22d3ee;
+  --detection-foreground: #111111;
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
