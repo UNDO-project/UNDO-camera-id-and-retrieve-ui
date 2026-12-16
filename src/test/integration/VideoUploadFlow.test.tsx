@@ -2,6 +2,20 @@ import { render, screen, fireEvent, waitFor } from '@/test/utils';
 import { VideoUploadFeature } from '@/modules/video';
 import { describe, it, expect, vi } from 'vitest';
 import { createServices } from '@/services/factory';
+import { ApiError } from '@/api';
+
+const MB = 1024 * 1024;
+
+function fileOf(name: string, type: string, size: number): File {
+  const file = new File([''], name, { type });
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+}
+
+function pickFile(file: File) {
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [file] } });
+}
 
 describe('Video Upload Flow', () => {
   it('handles full upload lifecycle', async () => {
@@ -76,6 +90,98 @@ describe('Video Upload Flow', () => {
     fireEvent.click(screen.getByText(/Start Over/i));
 
     await waitFor(() => expect(screen.getByText(/drop video file here/i)).toBeInTheDocument());
+  });
+
+  it('tells the user when a video is over the limit and never uploads it', async () => {
+    const services = createServices({ apiBaseUrl: 'http://localhost', useMocks: true });
+    const upload = vi.spyOn(services.videoUpload, 'upload');
+
+    render(<VideoUploadFeature />, { services });
+
+    pickFile(fileOf('big.mp4', 'video/mp4', 1400 * MB));
+
+    expect(await screen.findByText('Upload Failed')).toBeInTheDocument();
+    expect(
+      screen.getByText('This file is 1.4 GB. The maximum upload size is 500 MB.')
+    ).toBeInTheDocument();
+    expect(upload).not.toHaveBeenCalled();
+
+    // "Try again" brings the dropzone back
+    fireEvent.click(screen.getByText(/try again/i));
+    expect(await screen.findByText(/drop video file here/i)).toBeInTheDocument();
+  });
+
+  it('tells the user when a dropped video is over the limit', async () => {
+    const services = createServices({ apiBaseUrl: 'http://localhost', useMocks: true });
+    const upload = vi.spyOn(services.videoUpload, 'upload');
+
+    render(<VideoUploadFeature />, { services });
+
+    const dropzone = document.querySelector('input[type="file"]')!.parentElement!;
+    fireEvent.drop(dropzone, {
+      dataTransfer: { files: [fileOf('big.mp4', 'video/mp4', 1400 * MB)] },
+    });
+
+    expect(
+      await screen.findByText('This file is 1.4 GB. The maximum upload size is 500 MB.')
+    ).toBeInTheDocument();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('tells the user when the file type is not supported', async () => {
+    const services = createServices({ apiBaseUrl: 'http://localhost', useMocks: true });
+    const upload = vi.spyOn(services.videoUpload, 'upload');
+
+    render(<VideoUploadFeature />, { services });
+
+    pickFile(fileOf('notes.txt', 'text/plain', 10));
+
+    expect(
+      await screen.findByText('This file type is not supported. Allowed: MP4, WebM, MOV, AVI.')
+    ).toBeInTheDocument();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('shows the default limit in the dropzone', () => {
+    const services = createServices({ apiBaseUrl: 'http://localhost', useMocks: true });
+
+    render(<VideoUploadFeature />, { services });
+
+    expect(screen.getByText(/max 500 MB/)).toBeInTheDocument();
+  });
+
+  it('follows the limit reported by the service', async () => {
+    const services = createServices({ apiBaseUrl: 'http://localhost', useMocks: true });
+    vi.spyOn(services.videoUpload, 'getLimits').mockResolvedValue({
+      maxFileSizeBytes: 2048 * MB,
+      maxDurationMinutes: 120,
+    });
+
+    render(<VideoUploadFeature />, { services });
+
+    // The text shows the server's limit ...
+    await waitFor(() => expect(screen.getByText(/max 2 GB/)).toBeInTheDocument());
+
+    // ... and a 1.4 GB file, over the built-in default, is now accepted
+    pickFile(fileOf('large-video.mp4', 'video/mp4', 1400 * MB));
+
+    await waitFor(() => expect(screen.getByText('large-video.mp4')).toBeInTheDocument());
+    expect(screen.queryByText('Upload Failed')).not.toBeInTheDocument();
+  });
+
+  it("shows the server's reason when the server rejects the upload", async () => {
+    const services = createServices({ apiBaseUrl: 'http://localhost', useMocks: true });
+    const detail = 'File size (600.0 MB) exceeds the maximum allowed size (500 MB)';
+    vi.spyOn(services.videoUpload, 'upload').mockRejectedValue(
+      new ApiError(detail, 413, '/api/v1/process-video', { detail })
+    );
+
+    render(<VideoUploadFeature />, { services });
+
+    pickFile(fileOf('stale-limit.mp4', 'video/mp4', 400 * MB));
+
+    expect(await screen.findByText('Upload Failed')).toBeInTheDocument();
+    expect(screen.getByText(detail)).toBeInTheDocument();
   });
 
   it('sends the high quality option when toggled before upload', async () => {
