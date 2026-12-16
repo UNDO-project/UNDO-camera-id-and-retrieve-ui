@@ -49,6 +49,28 @@ describe('RestIdentificationService', () => {
     });
   });
 
+  describe('getLimits', () => {
+    it('reads the image part and converts megabytes to bytes', async () => {
+      vi.mocked(mockApiClient.get).mockResolvedValue({
+        data: {
+          image: { max_upload_size_mb: 25 },
+          video: { max_upload_size_mb: 500, max_duration_minutes: 30 },
+        },
+      } as any);
+
+      const limits = await service.getLimits();
+
+      expect(mockApiClient.get).toHaveBeenCalledWith(ENDPOINTS.UPLOAD_LIMITS);
+      expect(limits).toEqual({ maxFileSizeBytes: 25 * 1024 * 1024 });
+    });
+
+    it('rejects a response without image limits', async () => {
+      vi.mocked(mockApiClient.get).mockResolvedValue({ data: { video: {} } } as any);
+
+      await expect(service.getLimits()).rejects.toThrow('no image limits');
+    });
+  });
+
   describe('identify', () => {
     it('calls API and maps response correctly', async () => {
       const mockResponse = {
