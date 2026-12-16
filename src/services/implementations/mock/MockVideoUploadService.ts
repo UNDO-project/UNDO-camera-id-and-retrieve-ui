@@ -1,10 +1,21 @@
 import type { IVideoUploadService } from '@/services/interfaces';
-import type { VideoFile, VideoTask, VideoTaskProgress, VideoProcessingOptions } from '@/primitives';
+import {
+  DEFAULT_VIDEO_LIMITS,
+  type VideoFile,
+  type VideoTask,
+  type VideoTaskProgress,
+  type VideoProcessingOptions,
+  type VideoUploadLimits,
+} from '@/primitives';
 
 const MOCK_RETENTION_MS = 15 * 60 * 1000; // mirrors the backend's 15-minute window
 
 export class MockVideoUploadService implements IVideoUploadService {
   private tasks = new Map<string, VideoTaskProgress>();
+
+  async getLimits(): Promise<VideoUploadLimits> {
+    return { ...DEFAULT_VIDEO_LIMITS };
+  }
 
   async upload(video: VideoFile, options?: Partial<VideoProcessingOptions>): Promise<VideoTask> {
     const taskId = crypto.randomUUID();
