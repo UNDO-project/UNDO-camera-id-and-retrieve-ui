@@ -49,6 +49,7 @@ export { Tabs, TabsList, TabsTrigger, TabsContent } from '../renderers/web/tabs'
 export { Progress } from '../renderers/web/progress';
 export { Slider } from '../renderers/web/slider';
 export { Dropzone } from '../renderers/web/dropzone';
+export type { FileRejection, FileRejectionReason } from '../headless/useDropzone';
 export {
   Sheet,
   SheetPortal,
