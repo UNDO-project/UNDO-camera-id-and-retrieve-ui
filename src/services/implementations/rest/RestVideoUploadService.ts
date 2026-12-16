@@ -1,13 +1,38 @@
 import type { ApiClient } from '@/api/client';
 import { ENDPOINTS } from '@/api/endpoints';
 import type { IVideoUploadService } from '@/services/interfaces';
-import type { VideoFile, VideoTask, VideoTaskProgress, VideoProcessingOptions } from '@/primitives';
+import type {
+  VideoFile,
+  VideoTask,
+  VideoTaskProgress,
+  VideoProcessingOptions,
+  VideoUploadLimits,
+} from '@/primitives';
+
+const BYTES_PER_MB = 1024 * 1024;
 
 export class RestVideoUploadService implements IVideoUploadService {
   constructor(
     private apiClient: ApiClient,
     private baseUrl: string = ''
   ) {}
+
+  async getLimits(): Promise<VideoUploadLimits> {
+    const response = await this.apiClient.get(ENDPOINTS.UPLOAD_LIMITS);
+    const video = response.data?.video;
+
+    if (
+      typeof video?.max_upload_size_mb !== 'number' ||
+      typeof video?.max_duration_minutes !== 'number'
+    ) {
+      throw new Error('Upload limits response has no video limits');
+    }
+
+    return {
+      maxFileSizeBytes: video.max_upload_size_mb * BYTES_PER_MB,
+      maxDurationMinutes: video.max_duration_minutes,
+    };
+  }
 
   async upload(video: VideoFile, options?: Partial<VideoProcessingOptions>): Promise<VideoTask> {
     const formData = new FormData();
@@ -25,8 +50,13 @@ export class RestVideoUploadService implements IVideoUploadService {
       );
     }
 
+    // A large video takes longer than the client's default timeout, and a
+    // request that is cut off must not be sent again on its own: every attempt
+    // the server received would start a processing task.
     const response = await this.apiClient.post(ENDPOINTS.VIDEO_UPLOAD, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 0,
+      skipRetry: true,
     });
 
     return this.mapUploadResponse(response.data);
