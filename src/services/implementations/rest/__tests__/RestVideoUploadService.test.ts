@@ -46,7 +46,7 @@ describe('RestVideoUploadService', () => {
       expect(mockApiClient.post).toHaveBeenCalledWith(
         ENDPOINTS.VIDEO_UPLOAD,
         expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+        expect.objectContaining({ headers: { 'Content-Type': 'multipart/form-data' } })
       );
 
       // Verify FormData content
@@ -75,6 +75,49 @@ describe('RestVideoUploadService', () => {
       const formData = vi.mocked(mockApiClient.post).mock.calls[0][1] as FormData;
       const options = JSON.parse(formData.get('options') as string);
       expect(options.high_quality).toBe(true);
+    });
+  });
+
+  describe('upload request', () => {
+    it('is sent without a timeout and is never retried automatically', async () => {
+      vi.mocked(mockApiClient.post).mockResolvedValue({
+        data: { task_id: 'task-big', status: 'queued', filename: 'video.mp4', file_size_mb: 1400 },
+      } as any);
+
+      await service.upload(mockVideo);
+
+      const config = vi.mocked(mockApiClient.post).mock.calls[0][2];
+      expect(config).toMatchObject({ timeout: 0, skipRetry: true });
+    });
+  });
+
+  describe('getLimits', () => {
+    it('reads the video part and converts megabytes to bytes', async () => {
+      vi.mocked(mockApiClient.get).mockResolvedValue({
+        data: {
+          image: { max_upload_size_mb: 10 },
+          video: {
+            max_upload_size_mb: 2048,
+            max_duration_minutes: 120,
+            allowed_extensions: ['.mp4', '.avi', '.mov', '.webm'],
+            allowed_mime_types: ['video/mp4'],
+          },
+        },
+      } as any);
+
+      const limits = await service.getLimits();
+
+      expect(mockApiClient.get).toHaveBeenCalledWith(ENDPOINTS.UPLOAD_LIMITS);
+      expect(limits).toEqual({
+        maxFileSizeBytes: 2048 * 1024 * 1024,
+        maxDurationMinutes: 120,
+      });
+    });
+
+    it('rejects a response without video limits', async () => {
+      vi.mocked(mockApiClient.get).mockResolvedValue({ data: { image: {} } } as any);
+
+      await expect(service.getLimits()).rejects.toThrow('no video limits');
     });
   });
 
