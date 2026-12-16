@@ -25,15 +25,25 @@ export default function ApiDocsPage() {
     {
       method: 'POST',
       path: '/api/v1/identify',
-      description: 'Upload an image for camera detection and identification.',
+      description:
+        'Upload an image for camera detection and identification. An image over the server limit (10 MB by default) is answered with 413.',
       params: 'image (file), top_k (int, 1-20), min_similarity (float, 0-1)',
       category: 'Identification',
+    },
+    // Upload limits
+    {
+      method: 'GET',
+      path: '/api/v1/upload-limits',
+      description:
+        'Active size limits for image and video uploads. The limits are set on the server; the UI reads them here to refuse a file that is too large before sending it.',
+      category: 'Limits',
     },
     // Video Processing
     {
       method: 'POST',
       path: '/api/v1/process-video',
-      description: 'Upload a video file for frame-by-frame camera detection.',
+      description:
+        'Upload a video file for frame-by-frame camera detection. A file over the server limit (500 MB by default) is answered with 413; other validation failures with 400.',
       params: 'file (video), options (JSON: target_fps, identification_mode, high_quality)',
       category: 'Video',
     },

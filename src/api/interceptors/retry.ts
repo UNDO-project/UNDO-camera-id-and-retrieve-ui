@@ -1,5 +1,16 @@
 import { AxiosError, AxiosInstance } from 'axios';
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /**
+     * Never re-send this request automatically. For requests that are not
+     * safe or not cheap to repeat, such as a large upload: every attempt the
+     * server did receive would start its own processing task.
+     */
+    skipRetry?: boolean;
+  }
+}
+
 interface RetryConfig {
   retries: number;
   retryDelay: (retryCount: number) => number;
@@ -29,7 +40,7 @@ export function addRetryInterceptor(
     async (error: AxiosError) => {
       const config = error.config as any;
 
-      if (!config || !retryConfig.shouldRetry(error)) {
+      if (!config || config.skipRetry || !retryConfig.shouldRetry(error)) {
         return Promise.reject(error);
       }
 

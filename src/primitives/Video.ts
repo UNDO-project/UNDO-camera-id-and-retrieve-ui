@@ -63,3 +63,23 @@ export interface VideoTaskProgress {
   expiresAt: Date | null; // server deletes the task and output after this; null while unfinished
   options: VideoProcessingOptions | null;
 }
+
+/**
+ * PRIMITIVE: VideoUploadLimits
+ *
+ * What the server accepts for a video upload. The server is the authority;
+ * the frontend reads these so it can refuse a file before sending it.
+ */
+export interface VideoUploadLimits {
+  maxFileSizeBytes: number;
+  maxDurationMinutes: number;
+}
+
+/**
+ * Used while the limits are loading or when the server cannot report them.
+ * The only place these numbers are written down on the frontend.
+ */
+export const DEFAULT_VIDEO_LIMITS: VideoUploadLimits = {
+  maxFileSizeBytes: 500 * 1024 * 1024, // 500 MB
+  maxDurationMinutes: 30,
+};

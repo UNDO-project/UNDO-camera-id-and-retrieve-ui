@@ -3,6 +3,7 @@ import type {
   Image,
   IdentificationParams,
   IdentificationResult,
+  ImageUploadLimits,
   CameraMatch,
   Detection,
   CameraRecord,
@@ -36,6 +37,17 @@ export class RestIdentificationService implements IIdentificationService {
     } catch {
       return false;
     }
+  }
+
+  async getLimits(): Promise<ImageUploadLimits> {
+    const response = await this.apiClient.get(ENDPOINTS.UPLOAD_LIMITS);
+    const image = response.data?.image;
+
+    if (typeof image?.max_upload_size_mb !== 'number') {
+      throw new Error('Upload limits response has no image limits');
+    }
+
+    return { maxFileSizeBytes: image.max_upload_size_mb * 1024 * 1024 };
   }
 
   private mapResponse(data: any): IdentificationResult {

@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useVideoFile, useVideoUpload, useVideoProgress, useDeleteVideoTask } from './hooks';
+import {
+  useVideoFile,
+  useVideoLimits,
+  useVideoUpload,
+  useVideoProgress,
+  useDeleteVideoTask,
+} from './hooks';
 import { VideoDropzone } from './components/VideoDropzone';
 import { UploadOptions } from './components/UploadOptions';
 import { UploadProgress } from './components/UploadProgress';
@@ -14,7 +20,14 @@ interface VideoUploadFeatureProps {
 }
 
 export function VideoUploadFeature({ onComplete, className }: VideoUploadFeatureProps) {
-  const { video, error: fileError, handleFileSelected, clearVideo } = useVideoFile();
+  const limits = useVideoLimits();
+  const {
+    video,
+    error: fileError,
+    handleFileSelected,
+    handleFileRejected,
+    clearVideo,
+  } = useVideoFile(limits.maxFileSizeBytes);
   const uploadMutation = useVideoUpload();
   const deleteTask = useDeleteVideoTask();
   const [highQuality, setHighQuality] = useState(false);
@@ -110,7 +123,12 @@ export function VideoUploadFeature({ onComplete, className }: VideoUploadFeature
   return (
     <div className="space-y-4">
       <UploadOptions highQuality={highQuality} onHighQualityChange={setHighQuality} />
-      <VideoDropzone onFileSelected={handleFileSelected} className={className} />
+      <VideoDropzone
+        onFileSelected={handleFileSelected}
+        onFileRejected={handleFileRejected}
+        maxSizeBytes={limits.maxFileSizeBytes}
+        className={className}
+      />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { ResultsDisplaySkeleton } from './components/ResultsDisplaySkeleton';
 import { ReadinessIndicator } from './components/ReadinessIndicator';
 import { Button, toast } from '@/ui/components';
 import { useIdentification } from './hooks/useIdentification';
+import { useImageLimits } from './hooks/useImageLimits';
 import { useImageUpload } from './hooks/useImageUpload';
 import { useReadiness } from '@/modules/common/hooks/useReadiness';
 import type { IdentificationParams } from '@/primitives';
@@ -16,7 +17,14 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import { ErrorState } from '@/modules/common';
 
 export function IdentificationFeature({ onComplete, className }: IdentificationFeatureProps) {
-  const { image, error: uploadError, handleImageSelected, clearImage } = useImageUpload();
+  const limits = useImageLimits();
+  const {
+    image,
+    error: uploadError,
+    handleImageSelected,
+    handleImageRejected,
+    clearImage,
+  } = useImageUpload(limits.maxFileSizeBytes);
   const identificationMutation = useIdentification();
   const { data: readiness, isLoading: isReadinessLoading } = useReadiness();
 
@@ -69,7 +77,12 @@ export function IdentificationFeature({ onComplete, className }: IdentificationF
       {!image ? (
         <div className="flex min-h-[60vh] flex-1 flex-col justify-center py-12">
           <div className="mx-auto w-full max-w-2xl space-y-4">
-            <ImageUploadZone onImageSelected={handleImageSelected} disabled={!isSystemReady} />
+            <ImageUploadZone
+              onImageSelected={handleImageSelected}
+              onImageRejected={handleImageRejected}
+              maxSizeBytes={limits.maxFileSizeBytes}
+              disabled={!isSystemReady}
+            />
             {uploadError && <ErrorState title="Upload Failed" error={uploadError} />}
           </div>
         </div>

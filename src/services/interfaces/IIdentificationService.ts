@@ -1,4 +1,9 @@
-import type { Image, IdentificationParams, IdentificationResult } from '@/primitives';
+import type {
+  Image,
+  IdentificationParams,
+  IdentificationResult,
+  ImageUploadLimits,
+} from '@/primitives';
 
 /**
  * Camera identification service.
@@ -23,4 +28,16 @@ export interface IIdentificationService {
    * Check if the service is ready to process requests.
    */
   isReady(): Promise<boolean>;
+
+  /**
+   * Get the limits the server applies to image uploads.
+   *
+   * Lets the UI refuse an image that is too large before sending it, and show
+   * the real limit instead of a hardcoded one.
+   *
+   * @returns Promise resolving to the active upload limits
+   * @throws ServiceError if the limits cannot be read; callers fall back to
+   *   DEFAULT_IMAGE_LIMITS
+   */
+  getLimits(): Promise<ImageUploadLimits>;
 }

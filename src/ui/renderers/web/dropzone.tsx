@@ -1,11 +1,14 @@
 'use client';
 import * as React from 'react';
 import { cn } from '@/utils/cn';
-import { useDropzone } from '@/ui/headless/useDropzone';
+import { useDropzone, type FileRejection } from '@/ui/headless/useDropzone';
 import { UploadIcon } from 'lucide-react';
 
 interface DropzoneProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onDrop'> {
+  /** Called with the files that passed validation. */
   onDrop: (files: File[]) => void;
+  /** Called with files that were refused (wrong type or over `maxSize`). */
+  onReject?: (rejections: FileRejection[]) => void;
   accept?: string[];
   maxSize?: number;
   disabled?: boolean;
@@ -14,6 +17,7 @@ interface DropzoneProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onDr
 export function Dropzone({
   className,
   onDrop,
+  onReject,
   accept,
   maxSize,
   disabled,
@@ -21,8 +25,9 @@ export function Dropzone({
   ...props
 }: DropzoneProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useDropzone({
+  const { isDragging, handleDragOver, handleDragLeave, handleDrop, processFiles } = useDropzone({
     onDrop,
+    onReject,
     accept,
     maxSize,
   });
@@ -49,34 +54,11 @@ export function Dropzone({
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (disabled) return;
+    // Same validation as a drop: the picker's accept filter can be bypassed,
+    // and it knows nothing about the size limit.
     const files = Array.from(e.target.files || []);
     if (files.length > 0) {
-      // Re-use logic or pass directly if validation is handled by useDropzone or parent
-      // Note: useDropzone logic handles validation on drop, we should apply similar checks here
-      // or duplicate validation. For simplicity, we pass valid files to onDrop.
-      // Ideally, we'd refactor useDropzone to expose a validate function.
-      // For now, we'll do a quick validation consistent with useDropzone's intent or assume parent handles it
-      // actually, let's replicate the basic check for consistency or move validation.
-
-      // Basic check implementation similar to useDropzone (simplified)
-      const validFiles = files.filter((file) => {
-        if (maxSize && file.size > maxSize) return false;
-        // Accept check handled by input accept attribute mostly, but double check
-        if (accept && accept.length > 0) {
-          const isAccepted = accept.some((type) => {
-            if (type.endsWith('/*')) {
-              return file.type.startsWith(type.slice(0, -2));
-            }
-            return file.type === type;
-          });
-          if (!isAccepted) return false;
-        }
-        return true;
-      });
-
-      if (validFiles.length > 0) {
-        onDrop(validFiles);
-      }
+      processFiles(files);
     }
     // Reset input value to allow selecting same file again
     if (inputRef.current) {
