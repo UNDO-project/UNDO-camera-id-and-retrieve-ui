@@ -1,5 +1,12 @@
 import type { IIdentificationService } from '@/services/interfaces';
-import type { Image, IdentificationParams, IdentificationResult, CameraMatch } from '@/primitives';
+import {
+  DEFAULT_IMAGE_LIMITS,
+  type Image,
+  type IdentificationParams,
+  type IdentificationResult,
+  type ImageUploadLimits,
+  type CameraMatch,
+} from '@/primitives';
 import { mockDetections } from './fixtures/detections';
 import { mockCameras } from './fixtures/cameras';
 import { transformLocalImagePath, transformLocalImagePaths } from '@/utils/imagePath';
@@ -47,5 +54,9 @@ export class MockIdentificationService implements IIdentificationService {
 
   async isReady(): Promise<boolean> {
     return true;
+  }
+
+  async getLimits(): Promise<ImageUploadLimits> {
+    return { ...DEFAULT_IMAGE_LIMITS };
   }
 }
