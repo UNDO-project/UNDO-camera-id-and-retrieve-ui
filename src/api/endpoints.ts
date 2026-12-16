@@ -2,6 +2,7 @@ export const ENDPOINTS = {
   HEALTH: '/api/v1/health',
   READINESS: '/api/v1/health/ready',
   IDENTIFY: '/api/v1/identify',
+  UPLOAD_LIMITS: '/api/v1/upload-limits',
   CATALOG_STATS: '/api/v1/catalog/stats',
   CATALOG_RELOAD: '/api/v1/catalog/reload',
   CATALOG_CAMERAS: '/api/v1/catalog/cameras',
