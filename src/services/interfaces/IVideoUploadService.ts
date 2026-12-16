@@ -1,4 +1,10 @@
-import type { VideoFile, VideoTask, VideoTaskProgress, VideoProcessingOptions } from '@/primitives';
+import type {
+  VideoFile,
+  VideoTask,
+  VideoTaskProgress,
+  VideoProcessingOptions,
+  VideoUploadLimits,
+} from '@/primitives';
 
 /**
  * INTERFACE: IVideoUploadService
@@ -10,6 +16,18 @@ import type { VideoFile, VideoTask, VideoTaskProgress, VideoProcessingOptions } 
  * - Polling, WebSocket, or SSE for progress updates
  */
 export interface IVideoUploadService {
+  /**
+   * Get the limits the server applies to video uploads.
+   *
+   * Lets the UI refuse a file that is too large before sending it, and show
+   * the real limit instead of a hardcoded one.
+   *
+   * @returns Promise resolving to the active upload limits
+   * @throws ServiceError if the limits cannot be read; callers fall back to
+   *   DEFAULT_VIDEO_LIMITS
+   */
+  getLimits(): Promise<VideoUploadLimits>;
+
   /**
    * Upload a video file for processing.
    *
