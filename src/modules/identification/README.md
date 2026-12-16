@@ -10,7 +10,7 @@ Handle camera detection and matching workflow.
 
 ## Internal Components (Private)
 
-- `ImageUploadZone`: Area for dragging/selecting images.
+- `ImageUploadZone`: Area for dragging/selecting images. Reports refused files (too large, wrong type) through `onImageRejected`; the size limit and the text come from `maxSizeBytes`.
 - `SettingsPanel`: Configuration for detection (topK, similarity).
 - `ResultsDisplay`: Visual display of detections and matches.
 - `DetectionCard`: Individual detection summary.
@@ -20,7 +20,8 @@ Handle camera detection and matching workflow.
 ## Hooks (Private)
 
 - `useIdentification`: Wraps `IIdentificationService`.
-- `useImageUpload`: Handles file processing and storage.
+- `useImageUpload`: Handles file processing and storage, and turns a refused file into the message shown under the dropzone.
+- `useImageLimits`: Reads the server's image size limit from `IIdentificationService.getLimits()`; falls back to `DEFAULT_IMAGE_LIMITS` (10 MB) while loading or on error.
 
 ## Dependencies (Injected)
 
